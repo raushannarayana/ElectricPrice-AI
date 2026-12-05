@@ -1,0 +1,2 @@
+# Optional: enables the LSTM candidate. CPU build:  pip install torch --index-url https://download.pytorch.org/whl/cpu
+torch>=2.2

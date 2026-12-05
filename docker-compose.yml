@@ -1,0 +1,31 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-electricprice}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-electricprice}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-electricprice}"]
+      interval: 5s
+      retries: 10
+  backend:
+    build:
+      context: ./backend
+      args: { WITH_TORCH: "${WITH_TORCH:-0}" }
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-electricprice}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-electricprice}
+      SERVE_FRONTEND: "false"
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
+    depends_on: { db: { condition: service_healthy } }
+    volumes: [appdata:/app/data]
+    ports: ["8000:8000"]
+  frontend:
+    build: ./frontend
+    depends_on: [backend]
+    ports: ["8080:80"]
+volumes:
+  pgdata: {}
+  appdata: {}
